@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- sans référent, YouTube refuse de lire la vidéo (erreur 153) -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#1E3A5F">
+  <title>Piano Coach</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎹</text></svg>">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- chargée sans bloquer l'affichage : la police du système sert en attendant -->
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="onglets" id="onglets" aria-label="Menu principal" hidden>
+    <span class="marque" aria-hidden="true">🎹 Piano Coach</span>
+    <a href="#/" data-onglet="seance"><span aria-hidden="true">🏠</span>Ma séance</a>
+    <a href="#/parcours" data-onglet="parcours"><span aria-hidden="true">🗺️</span>Mon parcours</a>
+    <a href="#/videos" data-onglet="videos"><span aria-hidden="true">🎬</span>Vidéos</a>
+  </nav>
+  <p class="bandeau" id="bandeau" role="alert" hidden>Tes progrès ne pourront pas être enregistrés.</p>
+  <main id="ecran"></main>
+  <div id="toast" aria-live="polite"></div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('ecran').innerHTML =
+        '<section class="carte message"><p class="grand-emoji">🎹</p><h1>Ouvre l’application avec le fichier « Lancer Piano Coach »</h1><p>Il se trouve dans le dossier de l’application.</p></section>';
+    } else {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = 'js/app.js';
+      document.body.append(script);
+    }
+  </script>
+</body>
+</html>

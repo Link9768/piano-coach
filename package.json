@@ -1,0 +1,12 @@
+{
+  "name": "piano-coach",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "collecte": "node scripts/collecter.js",
+    "classement": "node scripts/classer.js",
+    "langues": "node scripts/langues.js && node scripts/classer.js",
+    "maj": "node scripts/collecter.js && node scripts/classer.js && node scripts/langues.js && node scripts/classer.js",
+    "test": "node --test"
+  }
+}

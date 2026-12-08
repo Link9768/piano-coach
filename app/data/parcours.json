@@ -1,0 +1,146 @@
+{
+  "modules": [
+    {
+      "id": "m1", "titre": "Premiers pas", "icone": "🪑", "prerequis": [],
+      "description": "S'installer, connaître le clavier et ses doigts.",
+      "etapes": [
+        { "id": "m1-e1", "videoId": "uxzhPg5sRhM", "minutes": 25, "titre": "S'asseoir et numéroter ses doigts",
+          "consigne": "Regarde jusqu'à 4 min 30 : l'assise, la position des doigts, le clavier et les numéros des doigts. Dis ensuite les numéros de 1 (pouce) à 5 en levant chaque doigt, 3 fois par main. Puis suis le premier tour « jouons ensemble » (à 6 min 16), sans chercher la perfection." },
+        { "id": "m1-e2", "videoId": "rZznie6UU_o", "minutes": 5, "titre": "Bien placer ses mains",
+          "consigne": "Pose la main droite sur 5 touches blanches qui se suivent, doigts arrondis et poignet souple. Compte lentement jusqu'à 10, puis relâche. 5 fois avec chaque main." },
+        { "id": "m1-e3", "videoId": "4__cIAvrWHw", "minutes": 20, "titre": "Trouver le do et jouer 5 notes",
+          "consigne": "Repère les groupes de 2 touches noires : le do est juste à leur gauche. Trouve tous les do du clavier, 3 fois. Puis joue do, ré, mi, fa, sol en montant et en descendant, 5 fois avec chaque main." },
+        { "id": "m1-e4", "videoId": "tEtukfFv3Wk", "minutes": 20, "titre": "La gamme de 5 notes",
+          "consigne": "Regarde jusqu'à 9 min 20. Joue la gamme de 5 notes (à partir de 2 min 23) très lentement : 5 fois main droite, puis 5 fois main gauche. La suite de la vidéo, c'est pour plus tard." }
+      ]
+    },
+    {
+      "id": "m2", "titre": "Lire les notes", "icone": "🎼", "prerequis": ["m1"],
+      "description": "Reconnaître les notes écrites sur une partition.",
+      "etapes": [
+        { "id": "m2-e1", "videoId": "gEI7uYOCQXo", "minutes": 20, "titre": "La clé de sol et la clé de fa",
+          "consigne": "Regarde la clé de sol, le do du milieu puis la clé de fa. Ensuite, sans la vidéo, trouve le do du milieu sur ton piano et nomme à voix haute les 5 notes au-dessus puis les 5 en dessous, 3 fois." },
+        { "id": "m2-e2", "videoId": "PyOKefHURsg", "minutes": 18, "titre": "Les notes repères",
+          "consigne": "Retiens les notes repères montrées à partir de 2 min 17. Joue-les ensuite sur ton piano en disant leur nom : 3 tours complets, puis 3 tours dans le désordre." },
+        { "id": "m2-e3", "videoId": "w3QwUaJai8c", "minutes": 25, "titre": "Mesurer l'écart entre deux notes",
+          "consigne": "Arrête-toi à 10 min 23. En partant du do, joue l'écart de seconde, de tierce, de quarte puis de quinte en disant le nom des deux notes. 3 fois chacun." },
+        { "id": "m2-e4", "videoId": "qtmlozITJqc", "minutes": 15, "titre": "Lire et jouer en même temps",
+          "consigne": "Fais les jours 1 et 2 (jusqu'à 5 min 35), deux fois chacun. Va lentement et continue même si tu te trompes." }
+      ]
+    },
+    {
+      "id": "m3", "titre": "Le rythme", "icone": "🥁", "prerequis": ["m1"],
+      "description": "Compter et jouer bien en mesure.",
+      "etapes": [
+        { "id": "m3-e1", "videoId": "yFAcDynQdeQ", "minutes": 15, "titre": "La durée des notes",
+          "consigne": "Arrête-toi à 4 min 39 (les notes pointées attendront). Tape dans tes mains en comptant : noire 1 temps, blanche 2 temps, ronde 4 temps, puis les croches. 4 fois chaque." },
+        { "id": "m3-e2", "videoId": "iC38mrNpYKM", "minutes": 6, "titre": "Compter les noires",
+          "consigne": "Joue le do du milieu en comptant « 1, 2, 3, 4 » à voix haute, une note par temps. Fais 8 fois « 1, 2, 3, 4 » sans t'arrêter, 3 fois de suite." },
+        { "id": "m3-e3", "videoId": "XGKdMYSitAY", "minutes": 20, "titre": "Jouer avec un métronome",
+          "consigne": "Prends un métronome (une application gratuite suffit) et règle-le sur 60. Joue do, ré, mi, fa, sol aller-retour, une note par clic. Quand c'est réussi 5 fois de suite, passe à 70." },
+        { "id": "m3-e4", "videoId": "tBZHQ3WMiJ4", "minutes": 8, "titre": "Compter à 4 temps et à 3 temps",
+          "consigne": "Tape et compte à 4 temps, 4 fois, en appuyant plus fort sur le « 1 ». Fais pareil à 3 temps. Le 6/8 présenté à la fin : écoute seulement." }
+      ]
+    },
+    {
+      "id": "m4", "titre": "Les doigts s'échauffent", "icone": "✋", "prerequis": ["m1"],
+      "description": "Délier les doigts et commencer à jouer des deux mains.",
+      "etapes": [
+        { "id": "m4-e1", "videoId": "g4G8VQ194sc", "minutes": 18, "titre": "L'exercice des 5 doigts",
+          "consigne": "Fais seulement le premier exercice (de 0 min 20 à 3 min 10) : 5 fois main droite, 5 fois main gauche, puis essaie les deux ensemble très lentement." },
+        { "id": "m4-e2", "videoId": "pLfBHRwHdxk", "minutes": 15, "titre": "Un joli échauffement",
+          "consigne": "Apprends l'échauffement numéro 1 (de 0 min 22 à 1 min 33). Joue-le 5 fois lentement. S'il devient facile, découvre le numéro 2." },
+        { "id": "m4-e3", "videoId": "pMUtpwe9iec", "minutes": 15, "titre": "Les deux mains ensemble",
+          "consigne": "Arrête-toi à 2 min 03. Joue la gamme de 5 notes avec les deux mains en même temps, très lentement, 5 fois sans erreur." },
+        { "id": "m4-e4", "videoId": "ngc0VUe-LV0", "minutes": 16, "titre": "Chaque main son rôle",
+          "consigne": "Travaille le premier exercice (à partir de 0 min 27) 5 fois, puis échange les rôles des deux mains (à partir de 1 min 35) et refais-le 5 fois." }
+      ]
+    },
+    {
+      "id": "m5", "titre": "Premières gammes", "icone": "🎹", "prerequis": ["m4"],
+      "description": "Les notes à la suite, avec les bons doigts.",
+      "etapes": [
+        { "id": "m5-e1", "videoId": "kTZef0jRvVo", "minutes": 10, "titre": "Qu'est-ce qu'une gamme ?",
+          "consigne": "Après la vidéo, joue les touches blanches de do à do avec la main droite, en montant et en descendant, 5 fois lentement." },
+        { "id": "m5-e2", "videoId": "TOsNjj0EmAo", "minutes": 20, "titre": "La gamme de do, bien doigtée",
+          "consigne": "Regarde seulement la gamme de do (de 0 min 52 à 5 min 35). Avec les doigts indiqués : 5 fois main droite, 5 fois main gauche, puis essaie les deux ensemble." },
+        { "id": "m5-e3", "videoId": "6ALzikh73zM", "minutes": 10, "titre": "La gamme de sol",
+          "consigne": "N'oublie pas la touche noire (fa dièse). Joue la gamme de sol 5 fois main droite puis 5 fois main gauche, avec les doigts montrés." },
+        { "id": "m5-e4", "videoId": "vIuzrV1dwPs", "minutes": 12, "titre": "La recette des gammes",
+          "consigne": "Retiens la recette : ton, ton, demi-ton, ton, ton, ton, demi-ton. Reconstruis ensuite les gammes de do et de sol sans regarder la vidéo, 3 fois chacune." }
+      ]
+    },
+    {
+      "id": "m6", "titre": "Premiers accords", "icone": "🎶", "prerequis": ["m5"],
+      "description": "Plusieurs notes ensemble pour accompagner des chansons.",
+      "etapes": [
+        { "id": "m6-e1", "videoId": "PpV1nffIPFc", "minutes": 18, "titre": "Qu'est-ce qu'un accord ?",
+          "consigne": "Construis l'accord de do (do, mi, sol) avec la main droite, doigts 1, 3 et 5. Joue-le 10 fois en faisant sonner les 3 notes bien ensemble, puis recommence à la main gauche." },
+        { "id": "m6-e2", "videoId": "2mPS-2guHVo", "minutes": 12, "titre": "Majeur ou mineur ?",
+          "consigne": "Regarde seulement les accords majeurs et mineurs (de 0 min 32 à 1 min 32). Joue do majeur puis do mineur 5 fois et écoute la différence. Le reste de la vidéo, ce sera plus tard." },
+        { "id": "m6-e3", "videoId": "5yJCM0nheL0", "minutes": 22, "titre": "Ta première chanson à 4 accords",
+          "consigne": "Joue les 4 accords de la vidéo l'un après l'autre, 4 temps chacun. Quand tu les trouves sans chercher, fais 5 tours sans t'arrêter." },
+        { "id": "m6-e4", "videoId": "UaLFEmqB1bM", "minutes": 15, "titre": "3 accords, une belle ambiance",
+          "consigne": "Enchaîne les 3 accords avec la main droite, 5 fois. Ajoute ensuite la main gauche (à partir de 1 min 46) et refais 5 tours lentement." }
+      ]
+    },
+    {
+      "id": "m7", "titre": "Premiers arpèges", "icone": "🌊", "prerequis": ["m6"],
+      "description": "Les notes d'un accord, une par une.",
+      "etapes": [
+        { "id": "m7-e1", "videoId": "xbYIArqfwSQ", "minutes": 16, "titre": "Découvrir l'arpège",
+          "consigne": "Arrête-toi à 2 min 34. Travaille l'arpège comme montré : 5 fois main droite puis 5 fois main gauche, chaque note bien régulière." },
+        { "id": "m7-e2", "videoId": "hMZXQ87OeuU", "minutes": 16, "titre": "Ta première suite d'arpèges",
+          "consigne": "Apprends la première suite (de 0 min 24 à 1 min 54). Joue-la 5 fois sans t'arrêter, lentement." },
+        { "id": "m7-e3", "videoId": "rmlI_7LgeHM", "minutes": 20, "titre": "Deux motifs essentiels",
+          "consigne": "Apprends le motif 1 (à 0 min 17) et joue-le 5 fois. S'il est fluide, fais la même chose avec le motif 2 (à 2 min 51)." },
+        { "id": "m7-e4", "videoId": "tI-NSic82ic", "minutes": 20, "titre": "10 minutes avec Lisa",
+          "consigne": "Joue en même temps que la vidéo, au ralenti si besoin. Si tu décroches, reprends au changement d'accord suivant. À 4 min 47, la main gauche prend le relais." }
+      ]
+    },
+    {
+      "id": "m8", "titre": "Premiers morceaux", "icone": "🎵", "prerequis": ["m3", "m6"],
+      "description": "Le plaisir de jouer de vrais airs.",
+      "etapes": [
+        { "id": "m8-e1", "videoId": "EHI3e75zHis", "minutes": 20, "titre": "Choisis ta chanson",
+          "consigne": "La vidéo propose 4 chansons : Cups, Hello, Just the Way You Are et Someone You Loved. Choisis-en une seule et joue-la 5 fois jusqu'à ne plus t'arrêter." },
+        { "id": "m8-e2", "videoId": "NyGF8A_0aA4", "minutes": 25, "titre": "Douce nuit",
+          "consigne": "Apprends la mélodie à la main droite (à 0 min 16), 5 fois. Puis les accords à la main gauche (à 3 min 21), 5 fois. Essaie enfin les deux ensemble, très lentement." },
+        { "id": "m8-e3", "videoId": "NMs2NPpbP8I", "minutes": 25, "titre": "Let It Be : le couplet",
+          "consigne": "Arrête-toi au refrain (4 min 58). Apprends les accords du couplet, puis enchaîne le couplet 3 fois sans t'arrêter." },
+        { "id": "m8-e4", "videoId": "XFFyZ84nuj0", "minutes": 25, "titre": "La Lettre à Élise : le début",
+          "consigne": "Première partie seulement : main droite 5 fois (à 0 min 17), main gauche 5 fois (à 0 min 47), puis les deux ensemble très lentement (à 1 min 15)." }
+      ]
+    },
+    {
+      "id": "m9", "titre": "La main gauche accompagne", "icone": "🤚", "prerequis": ["m8"],
+      "description": "Donner du corps à tes morceaux.",
+      "etapes": [
+        { "id": "m9-e1", "videoId": "suriVc4lBTo", "minutes": 20, "titre": "De la note seule à l'octave",
+          "consigne": "Arrête-toi à 2 min 19. Joue la suite d'accords avec la main gauche de 3 façons : une seule note, puis deux notes (quinte), puis l'octave. 4 tours chacune." },
+        { "id": "m9-e2", "videoId": "BwlXoxAPBF0", "minutes": 22, "titre": "Trois accompagnements",
+          "consigne": "Travaille le motif 1 (à 2 min 21) 5 fois, puis le motif 2 (à 4 min 03) 5 fois. Le motif 3, seulement si les deux premiers sont faciles." },
+        { "id": "m9-e3", "videoId": "JZDPI2S4KDw", "minutes": 15, "titre": "La main gauche en arpèges",
+          "consigne": "Apprends le motif 1 (à 0 min 30) puis le motif 2 (à 0 min 59). Joue chacun 8 fois à la main gauche, régulièrement." },
+        { "id": "m9-e4", "videoId": "TX-etSZaeBQ", "minutes": 20, "titre": "Muscler la main gauche",
+          "consigne": "Fais les trois premières gammes de 5 doigts (de 1 min 18 à 6 min 23), 3 fois chacune. Arrête-toi si ta main fatigue et secoue-la doucement." }
+      ]
+    },
+    {
+      "id": "m10", "titre": "Vers le niveau intermédiaire", "icone": "🌟", "prerequis": ["m7", "m9"],
+      "description": "Gammes, accords et arpèges un cran au-dessus.",
+      "etapes": [
+        { "id": "m10-e1", "videoId": "l3q0d81D0Ag", "minutes": 20, "titre": "Des gammes qui ne ronronnent pas",
+          "consigne": "Joue en même temps que la vidéo jusqu'à la pause (7 min 10), au ralenti si besoin. Refais ensuite ta variation préférée 5 fois." },
+        { "id": "m10-e2", "videoId": "gBvFGkwqWEI", "minutes": 20, "titre": "Travailler les accords comme un pro",
+          "consigne": "Fais l'exercice de la « pince » (à 1 min 27) avec les accords plaqués puis un par un, 3 fois. Invente ensuite ta propre suite de 4 accords (à 4 min 03)." },
+        { "id": "m10-e3", "videoId": "8n7LsgFfFC4", "minutes": 15, "titre": "La suite 1-5-6-4",
+          "consigne": "Joue la suite de la vidéo (ré, la, si mineur, sol), 4 temps par accord, 8 tours sans t'arrêter. Essaie ensuite en partant de do : do, sol, la mineur, fa." },
+        { "id": "m10-e4", "videoId": "q97ZyiBh_pw", "minutes": 18, "titre": "Arpèges à la main gauche",
+          "consigne": "Apprends l'arpège brisé (à 0 min 26) puis les quintes balancées (à 1 min 23), 5 fois chacun. Termine par le motif « spa » (à 2 min 04) en prenant ton temps." },
+        { "id": "m10-e5", "videoId": "HpLDrt8gU0I", "minutes": 25, "titre": "Les 5 niveaux de l'arpège",
+          "consigne": "Joue le niveau 1 (à 0 min 13) puis le niveau 2 (à 1 min 46), 5 fois chacun. Essaie le niveau 3 pour voir où tu en es : les niveaux 4 et 5 peuvent attendre." }
+      ]
+    }
+  ]
+}
