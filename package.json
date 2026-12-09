@@ -7,6 +7,8 @@
     "classement": "node scripts/classer.js",
     "langues": "node scripts/langues.js && node scripts/classer.js",
     "maj": "node scripts/collecter.js && node scripts/classer.js && node scripts/langues.js && node scripts/classer.js",
+    "workflow": "node scripts/workflow.js",
+    "n8n": "node scripts/n8n.js",
     "test": "node --test"
   }
 }

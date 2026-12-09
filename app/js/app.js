@@ -7,8 +7,12 @@ import {
 import { basculerProfs, entrelacer } from './filtres.js';
 import { ouvrir } from './lecteur.js';
 import { actionFleche, PAS } from './clavier.js';
+import { normaliserCode, nettoyer, fusionner, aDesProgres, codeDuLien } from './synchro.js';
 
 const CLE = 'piano-coach';
+const CLE_CODE = 'piano-coach-code'; // à part de l'état : ni dans les sauvegardes, ni sur le serveur
+const URL_SYNCHRO = 'https://n8n.srv1250642.hstgr.cloud/webhook/piano-coach-sync';
+const SYNCHRO = location.protocol === 'https:' || location.host === 'localhost:8765'; // sans code, aucune requête
 const PAR_PAGE = 48;
 const RAISONS = { nouvelle: 'Nouveau', revision: 'Révision', appui: 'Pour t’aider', decouverte: 'Découverte' };
 const MESSAGES = {
@@ -37,6 +41,11 @@ let lecteur = null;
 let clavier = null; // écoute des flèches, seulement sur l'écran de lecture
 let aNavigue = false;
 let jourAffiche = null;
+let code = null; // code personnel de synchro
+let statutSynchro = 'aucun'; // aucun | ok | attente | refuse
+let minuterieSynchro;
+let envoiEnCours = false;
+let aRenvoyer = false;
 // le choix des profs n'est pas enregistré : chaque ouverture repart sur Pianote seul
 const filtres = { profs: ['pianote'], niveau: 'debutant', type: null, texte: '', favoris: false, limite: PAR_PAGE };
 const nomProf = (video) => catalogue.profs.find((p) => p.id === (video.prof ?? 'pianote')).nom;
@@ -53,10 +62,29 @@ function charger() {
   }
 }
 
-function sauver(nouvelEtat) {
+function sauver(nouvelEtat, { pousser = true } = {}) {
   etat = nouvelEtat;
   try {
     localStorage.setItem(CLE, JSON.stringify(etat));
+  } catch {
+    $('#bandeau').hidden = false;
+  }
+  if (pousser) programmerSynchro();
+}
+
+function lireCode() {
+  try {
+    return SYNCHRO ? normaliserCode(localStorage.getItem(CLE_CODE)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function garderCode(nouveau) {
+  code = nouveau;
+  try {
+    if (nouveau) localStorage.setItem(CLE_CODE, nouveau);
+    else localStorage.removeItem(CLE_CODE);
   } catch {
     $('#bandeau').hidden = false;
   }
@@ -72,6 +100,177 @@ function toast(texte) {
 
 const eclatDeNotes = '<div class="eclat" aria-hidden="true">' + '<span>♪</span>'.repeat(6) + '</div>';
 
+// --- synchro entre appareils ---
+
+async function appelerSynchro(corps) {
+  const abandon = new AbortController();
+  const delai = setTimeout(() => abandon.abort(), 8000);
+  try {
+    const reponse = await fetch(URL_SYNCHRO, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+      cache: 'no-store',
+      signal: abandon.signal,
+    });
+    return { statut: reponse.status, corps: await reponse.json().catch(() => null) };
+  } catch {
+    return { statut: 0, corps: null };
+  } finally {
+    clearTimeout(delai);
+  }
+}
+
+// un 403 sans « inconnu » (clé du serveur mal réglée) ne doit pas faire oublier le code
+const codeRefuse = (r) => r.statut === 403 && r.corps?.erreur === 'inconnu';
+
+function programmerSynchro() {
+  if (!SYNCHRO || !code) return;
+  clearTimeout(minuterieSynchro);
+  minuterieSynchro = setTimeout(synchroniser, 1500);
+}
+
+function changerStatut(statut) {
+  statutSynchro = statut;
+  afficherSynchro();
+}
+
+// redessine sans interrompre une vidéo ni fermer une fenêtre ouverte
+function rafraichir() {
+  if (lecteur || $('dialog[open]')) return;
+  const position = window.scrollY;
+  rendre();
+  window.scrollTo(0, position);
+}
+
+async function synchroniser() {
+  if (!SYNCHRO || !code) return;
+  if (envoiEnCours) {
+    aRenvoyer = true;
+    return;
+  }
+  const local = nettoyer(etat);
+  if (etat && !local) { // état illisible : on n'y touche pas
+    console.warn('Synchro impossible : état local non reconnu.');
+    changerStatut('attente');
+    return;
+  }
+  envoiEnCours = true;
+  const envoye = code;
+  const r = await appelerSynchro(local ? { action: 'fusionner', code, etat: local } : { action: 'lire', code });
+  envoiEnCours = false;
+  if (code === envoye) recevoir(r);
+  if (aRenvoyer) {
+    aRenvoyer = false;
+    programmerSynchro();
+  }
+}
+
+function recevoir(r) {
+  if (codeRefuse(r)) {
+    garderCode(null);
+    changerStatut('refuse');
+    return;
+  }
+  const distant = nettoyer(r.corps?.etat);
+  if (r.statut !== 200 || r.corps?.ok !== true || (r.corps.etat !== null && !distant)) {
+    if (r.statut === 400 || r.statut === 413) console.warn('Synchro refusée :', r.statut, r.corps?.erreur);
+    changerStatut('attente');
+    return;
+  }
+  changerStatut('ok');
+  if (!distant) return;
+  if (etat && !nettoyer(etat)) return;
+  const avant = JSON.stringify(nettoyer(etat));
+  const nouveau = fusionner(etat, distant);
+  const texte = JSON.stringify(nouveau);
+  if (texte === avant) return;
+  sauver(nouveau, { pousser: texte !== JSON.stringify(distant) });
+  rafraichir();
+}
+
+function afficherSynchro() {
+  const zone = $('#synchro');
+  if (!zone) return;
+  const entrer = (classe, libelle) => `<button class="${classe}" id="entrer-code">${libelle}</button>`;
+  if (statutSynchro === 'refuse') {
+    zone.innerHTML = `<p>Ton code n’est plus reconnu : tes progrès restent sur cet appareil.</p>${entrer('bouton', 'Entrer un code')}`;
+  } else if (!code) {
+    zone.innerHTML = entrer('lien', 'Retrouver mes progrès sur un autre appareil (tablette, ordinateur)');
+  } else {
+    zone.innerHTML = {
+      ok: '<p>☁️ Tes progrès sont enregistrés en ligne.</p>',
+      attente: '<p>📴 Pas de connexion pour l’instant : tes progrès sont gardés sur cet appareil.</p>',
+    }[statutSynchro] ?? '';
+  }
+  $('#entrer-code')?.addEventListener('click', ecranCode);
+}
+
+// --- fenêtre : mon code ---
+
+function ecranCode(prerempli) {
+  const dialogue = document.createElement('dialog');
+  dialogue.setAttribute('aria-labelledby', 'titre-code');
+  dialogue.innerHTML = `
+    <h2 id="titre-code">Tes progrès sur tous tes appareils</h2>
+    <p>Entre le code qu’on t’a donné. Tu ne le feras qu’une fois sur cet appareil.</p>
+    <form novalidate>
+      <label for="code">Ton code</label>
+      <input id="code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKMN">
+      <p class="erreur" role="alert"></p>
+      <button class="bouton primaire">Valider</button>
+    </form>
+    <button class="lien" type="button">Fermer</button>`;
+  document.body.append(dialogue);
+  const erreur = $('.erreur', dialogue);
+  const valider = $('.primaire', dialogue);
+  dialogue.addEventListener('close', () => dialogue.remove());
+  $('.lien', dialogue).addEventListener('click', () => dialogue.close());
+  $('form', dialogue).addEventListener('submit', async (evenement) => {
+    evenement.preventDefault();
+    const saisi = normaliserCode($('#code', dialogue).value);
+    if (!saisi) {
+      erreur.textContent = 'Ce code n’est pas complet : il a 12 lettres ou chiffres, par exemple ABCD-EFGH-JKMN.';
+      return;
+    }
+    erreur.textContent = '';
+    valider.disabled = true;
+    const r = await appelerSynchro({ action: 'lire', code: saisi });
+    valider.disabled = false;
+    if (!dialogue.open) return; // fermée entre-temps : rien n'est gardé
+    if (codeRefuse(r)) {
+      erreur.textContent = 'Ce code n’est pas reconnu. Vérifie-le avec la personne qui te l’a donné.';
+      return;
+    }
+    const distant = nettoyer(r.corps?.etat);
+    if (r.statut !== 200 || r.corps?.ok !== true || (r.corps.etat !== null && !distant)) {
+      erreur.textContent = 'Impossible de vérifier le code pour l’instant. Vérifie ta connexion internet et réessaie.';
+      return;
+    }
+    const local = nettoyer(etat);
+    if (aDesProgres(local) && aDesProgres(distant)
+      && !confirm(`Ce code contient les progrès de « ${distant.prenom || 'quelqu’un'} ». Les réunir avec ceux de cet appareil ?`)) {
+      dialogue.close();
+      return;
+    }
+    dialogue.close();
+    garderCode(saisi);
+    statutSynchro = 'aucun';
+    // sur un appareil sans progrès, la séance du serveur l'emporte
+    if (distant && (local || !etat)) sauver(fusionner(local && !aDesProgres(local) ? { ...local, seance: null } : local, distant));
+    synchroniser();
+    toast('C’est fait ! Tes progrès te suivront sur tous tes appareils.');
+    if (location.hash.startsWith('#/bienvenue')) {
+      if (etat) location.replace('#/');
+    } else rafraichir();
+  });
+  dialogue.showModal();
+  if (typeof prerempli === 'string') { // lien personnel : le code est déjà saisi et validé tout seul
+    $('#code', dialogue).value = prerempli;
+    $('form', dialogue).requestSubmit();
+  }
+}
+
 // --- écran : bienvenue ---
 
 function ecranBienvenue() {
@@ -85,12 +284,14 @@ function ecranBienvenue() {
         <input id="prenom" type="text" maxlength="30" autocomplete="given-name">
         <button class="bouton primaire">Commencer</button>
       </form>
+      ${SYNCHRO ? '<p><button class="lien" id="deja">J’ai déjà commencé sur un autre appareil</button></p>' : ''}
     </section>`;
   $('form').addEventListener('submit', (evenement) => {
     evenement.preventDefault();
     sauver({ ...etatInitial(aujourdhui()), prenom: $('#prenom').value.trim() });
     location.replace('#/');
   });
+  $('#deja')?.addEventListener('click', ecranCode);
 }
 
 // --- écran : ma séance ---
@@ -120,7 +321,9 @@ function anneau(pourcent) {
 function ecranSeance() {
   const jour = aujourdhui();
   const seance = seanceDuJour(parcours, catalogue, etat, jour);
-  if (seance.etat !== etat) sauver(seance.etat);
+  // séance datée d'après aujourd'hui (autre appareil, horloge décalée) : on ne la remplace pas,
+  // sinon la synchro la ramènerait et la séance serait réécrite sans fin
+  if (seance.etat !== etat && !(etat.seance?.jour > jour)) sauver(seance.etat);
 
   const items = seance.items.map(detailItem).filter(Boolean);
   const fini = items.every((item) => itemFait(item, etat, jour));
@@ -188,6 +391,7 @@ function ecranSeance() {
         </ul>
       </details>
     </section>
+    ${SYNCHRO ? '<div class="synchro" id="synchro" aria-live="polite"></div>' : ''}
     <p class="pied"><button class="lien" id="sauvegarde">Sauvegarder ou restaurer mes progrès</button></p>
     <dialog aria-labelledby="titre-dialogue">
       <h2 id="titre-dialogue">Mes progrès</h2>
@@ -204,6 +408,7 @@ function ecranSeance() {
     ecranSeance();
   });
   brancherSauvegarde();
+  afficherSynchro();
 }
 
 function brancherSauvegarde() {
@@ -233,10 +438,14 @@ function brancherSauvegarde() {
       erreur.textContent = `${verification.erreur} Rien n’a été modifié.`;
       return;
     }
-    if (!confirm('Remplacer tes progrès actuels par ceux de ce fichier ?')) return;
-    const { exporteLe, ...restaure } = { ...etatInitial(aujourdhui()), ...contenu };
-    if (!Array.isArray(restaure.seance?.items)) restaure.seance = null;
-    sauver(restaure);
+    // on ajoute au lieu de remplacer : sinon la synchro annulerait la restauration
+    const ajoute = nettoyer({ ...etatInitial(aujourdhui()), ...contenu });
+    if (!ajoute || !nettoyer(etat)) {
+      erreur.textContent = 'Ce fichier ne peut pas être ajouté. Rien n’a été modifié.';
+      return;
+    }
+    if (!confirm('Ajouter les progrès de ce fichier aux tiens ?')) return;
+    sauver(fusionner(etat, ajoute));
     dialogue.close();
     ecranSeance();
     toast('Tes progrès sont restaurés.');
@@ -391,7 +600,7 @@ function ecranVideos() {
   $('#grille').addEventListener('click', (e) => {
     const coeur = e.target.closest('[data-favori]');
     if (!coeur) return;
-    sauver(basculerFavori(etat, coeur.dataset.favori));
+    sauver(basculerFavori(etat, coeur.dataset.favori, new Date().toISOString()));
     const favori = etat.favoris.includes(coeur.dataset.favori);
     coeur.setAttribute('aria-pressed', favori);
     coeur.textContent = favori ? '❤️' : '🤍';
@@ -552,7 +761,7 @@ function ecranLecture(videoId, etapeId) {
     const libeller = () => { favori.textContent = etat.favoris.includes(videoId) ? '❤️ Dans mes favoris' : '🤍 Favori'; };
     libeller();
     favori.addEventListener('click', () => {
-      sauver(basculerFavori(etat, videoId));
+      sauver(basculerFavori(etat, videoId, new Date().toISOString()));
       libeller();
     });
     $('#fini').addEventListener('click', () => {
@@ -608,16 +817,30 @@ async function demarrer() {
   etapes = new Map(parcours.modules.flatMap((module) => module.etapes.map((etape) => [etape.id, { module, etape }])));
   dansLeParcours = new Set([...etapes.values()].map((x) => x.etape.videoId));
   etat = charger();
+  code = lireCode();
   navigator.storage?.persist?.();
 
   window.addEventListener('hashchange', () => { aNavigue = true; rendre(); });
   // plusieurs onglets ouverts : on repart toujours des progrès les plus récents
-  window.addEventListener('storage', (e) => { if (e.key === CLE) etat = charger() ?? etat; });
+  window.addEventListener('storage', (e) => {
+    if (e.key === CLE) etat = charger() ?? etat;
+    if (e.key === CLE_CODE) {
+      code = lireCode();
+      afficherSynchro();
+    }
+  });
+  window.addEventListener('online', synchroniser);
   // application restée ouverte après minuit : nouvelle séance au retour
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && jourAffiche !== aujourdhui() && !lecteur) rendre();
+    if (!document.hidden) synchroniser();
   });
+  // lien personnel « #code=… » : le code quitte la barre d'adresse, puis le dialogue se valide tout seul
+  const lien = SYNCHRO ? codeDuLien(location.hash) : null;
+  if (lien !== null) history.replaceState(null, '', `${location.pathname}${location.search}${etat ? '#/' : '#/bienvenue'}`);
   rendre();
+  if (lien !== null && !(code && normaliserCode(lien) === code)) ecranCode(lien);
+  synchroniser();
 }
 
 demarrer();

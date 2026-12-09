@@ -6,3 +6,5 @@ Thumbs.db
 *.tmp
 .claude/
 sauvegardes/
+codes.local.json
+n8n/piano-coach-sync.local.json

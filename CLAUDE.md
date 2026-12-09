@@ -7,12 +7,14 @@ Public : la mère du développeur, débutante, francophone, peu à l'aise avec l
 
 ```
 Lancer Piano Coach.cmd    double-clic : serveur local + navigateur
+.github/workflows/pages.yml  tests puis publication de app/ sur GitHub Pages
 app/                      site statique (servi tel quel)
   index.html  css/style.css
   js/app.js               écrans, routeur par hash, DOM
   js/coach.js             logique pure du coach (aucun DOM, aucune horloge)
   js/lecteur.js           lecteur YouTube IFrame et sous-titres français
   js/clavier.js           flèches du clavier sur l'écran de lecture
+  js/synchro.js           fusion des progrès, partagée avec le workflow n8n
   data/catalogue.json     GÉNÉRÉ par scripts/classer.js
   data/parcours.json      rédigé à la main
 data/
@@ -20,7 +22,9 @@ data/
   brut/langues.json       GÉNÉRÉ par scripts/langues.js (voix françaises)
   overrides.json          corrections manuelles et titres français
   exclus.json             GÉNÉRÉ : vidéos écartées, avec la raison
-scripts/                  collecter.js, regles.js, classer.js, langues.js, serveur.ps1
+scripts/                  collecter.js, regles.js, classer.js, langues.js, serveur.ps1, workflow.js, n8n.js
+n8n/                      GÉNÉRÉ par scripts/workflow.js (sans code) ; piano-coach-sync.local.json (ignoré) : import avec les codes
+codes.local.json          IGNORÉ par git : codes et liens personnels (maman, fils, test)
 tests/                    node:test
 ```
 
@@ -30,6 +34,8 @@ tests/                    node:test
 - `npm run classement` : reconstruit le catalogue (hors ligne)
 - `npm run maj` : collecte (yt-dlp), classement et voix françaises
 - `npm run langues` : voix françaises des nouvelles vidéos (yt-dlp) puis classement
+- `npm run workflow` : régénère `n8n/piano-coach-sync.json`
+- `npm run n8n -- <generer|tester|etat>` : fichiers locaux (codes et import n8n), test réel par le webhook, comptes de progrès
 - Lancement : double-clic sur `Lancer Piano Coach.cmd`
 
 ## Règles
@@ -58,3 +64,12 @@ tests/                    node:test
 - Pas de sous-titres ni d'aide « sous-titres » pour les vidéos françaises.
 - Retour à la version sans profs français : `sauvegardes/v1-avant-profs-francais.zip` (voir README).
 - Aucun déploiement ni push GitHub sans demande explicite.
+- Jamais de code utilisateur ni de secret dans le dépôt.
+- `n8n/piano-coach-sync.json` est généré (`npm run workflow`), jamais édité à la main.
+- Le bloc `<partage>` de `synchro.js` reste sans `import`/`export`.
+- Toute modification de `fusionner` garde les tests de convergence.
+- Synchro en `https` et sur `http://localhost:8765` ; sans code, aucune requête.
+- Codes seulement dans `codes.local.json` (ignoré) et dans n8n ; le JSON du dépôt a `CODES = {}`.
+- Aucun appel à l'API n8n (clé expirée) : le workflow s'importe à la main dans n8n (`generer`, puis Import from file).
+- Push sur `main` = publication en ligne (GitHub Pages).
+- Jamais d'en-tête CORS dans les nœuds Respond : n8n le pose (`allowedOrigins` du Webhook).

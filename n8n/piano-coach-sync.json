@@ -1,0 +1,489 @@
+{
+  "name": "Piano Coach - synchro",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "piano-coach-sync",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "https://link9768.github.io,http://localhost:8765"
+        }
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "4e7a2b90-1c5d-4f3a-8b62-7d09e5a1c4f8"
+    },
+    {
+      "parameters": {
+        "jsCode": "// <partage>\nconst ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';\nconst RETOURS = ['facile', 'bien', 'difficile'];\nconst RAISONS = ['nouvelle', 'revision', 'appui', 'decouverte'];\n\nfunction normaliserCode(saisie) {\n  if (typeof saisie !== 'string') return null;\n  const code = saisie.replace(/[\\s-]/g, '').toUpperCase();\n  if (code.length !== 12 || ![...code].every((c) => ALPHABET.includes(c))) return null;\n  return code.slice(0, 4) + '-' + code.slice(4, 8) + '-' + code.slice(8);\n}\n\nconst estObjet = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);\nconst estDate = (d) => typeof d === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(d);\nconst estHorodatage = (h) => typeof h === 'string' && /^\\d{4}-\\d{2}-\\d{2}T[\\d:.]+Z$/.test(h);\nconst estId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id)\n  && !['__proto__', 'constructor', 'prototype'].includes(id);\nconst estEntier = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;\nconst lu = (objet, cle) => (Object.hasOwn(objet, cle) ? objet[cle] : undefined);\nconst unique = (liste) => [...new Set(liste)].sort();\nconst comparer = (a, b) => (a < b ? -1 : a > b ? 1 : 0);\nconst comparerListes = (a, b) => {\n  for (let i = 0; i < a.length; i++) {\n    const c = comparer(a[i], b[i]);\n    if (c) return c;\n  }\n  return 0;\n};\n\n// objet aux clés triées ; null si une clé ou une valeur est refusée\nfunction nettoyerTable(objet, max, nettoyerValeur) {\n  if (!estObjet(objet)) return null;\n  const cles = Object.keys(objet);\n  if (cles.length > max) return null;\n  const sortie = {};\n  for (const cle of cles.sort()) {\n    const valeur = estId(cle) ? nettoyerValeur(objet[cle]) : null;\n    if (valeur === null) return null;\n    sortie[cle] = valeur;\n  }\n  return sortie;\n}\n\nfunction nettoyerReleve(r) {\n  const valide = estObjet(r) && estEntier(r.boite, 5) && typeof r.acquis === 'boolean'\n    && estEntier(r.essais, 100000) && estEntier(r.difficilesDeSuite, 100000)\n    && estDate(r.derniere) && estDate(r.prochaine);\n  return valide ? {\n    acquis: r.acquis, boite: r.boite, derniere: r.derniere, difficilesDeSuite: r.difficilesDeSuite,\n    essais: r.essais, prochaine: r.prochaine,\n  } : null;\n}\n\nfunction nettoyerItem(item) {\n  if (!estObjet(item) || !RAISONS.includes(item.raison)) return null;\n  const cle = item.etapeId !== undefined ? 'etapeId' : 'videoId';\n  if (!estId(item[cle])) return null;\n  return cle === 'etapeId' ? { etapeId: item.etapeId, raison: item.raison } : { raison: item.raison, videoId: item.videoId };\n}\n\nfunction nettoyerSeance(seance) {\n  if (!estObjet(seance) || !estDate(seance.jour) || !Array.isArray(seance.items) || seance.items.length > 100) return null;\n  const items = seance.items.map(nettoyerItem);\n  return items.includes(null) ? null : { items, jour: seance.jour };\n}\n\n// état canonique (clés triées), ou null s'il est refusé\nfunction nettoyer(etat) {\n  if (!estObjet(etat) || etat.app !== 'piano-coach' || etat.version !== 1) return null;\n  const prenom = etat.prenom === undefined ? '' : etat.prenom;\n  const retour = etat.dernierRetourNouvelle === undefined ? null : etat.dernierRetourNouvelle;\n  if (typeof prenom !== 'string' || prenom.length > 30 || !estDate(etat.creeLe)) return null;\n  if (retour !== null && !RETOURS.includes(retour)) return null;\n  if (!Array.isArray(etat.jours) || etat.jours.length > 10000 || !etat.jours.every(estDate)) return null;\n  if (!Array.isArray(etat.favoris) || etat.favoris.length > 5000 || !etat.favoris.every(estId)) return null;\n  const etapes = nettoyerTable(etat.etapes, 1000, nettoyerReleve);\n  const vues = nettoyerTable(etat.vues, 20000, (d) => (estDate(d) ? d : null));\n  const favorisLe = nettoyerTable(etat.favorisLe === undefined ? {} : etat.favorisLe, 5000, (h) => (estHorodatage(h) ? h : null));\n  if (!etapes || !vues || !favorisLe) return null;\n  return {\n    app: 'piano-coach', creeLe: etat.creeLe, dernierRetourNouvelle: retour, etapes,\n    favoris: unique(etat.favoris), favorisLe, jours: unique(etat.jours), prenom,\n    seance: nettoyerSeance(etat.seance), version: 1, vues,\n  };\n}\n\nfunction fusionnerTables(a, b, choisir) {\n  const sortie = {};\n  for (const cle of unique([...Object.keys(a), ...Object.keys(b)])) {\n    const x = lu(a, cle);\n    const y = lu(b, cle);\n    sortie[cle] = x === undefined ? y : y === undefined ? x : choisir(x, y);\n  }\n  return sortie;\n}\n\nfunction fusionnerReleves(a, b) {\n  const cle = (r) => [r.derniere, r.essais, r.boite, r.prochaine, r.difficilesDeSuite];\n  const gagnant = comparerListes(cle(a), cle(b)) >= 0 ? a : b;\n  return { ...gagnant, acquis: a.acquis || b.acquis }; // une étape réussie ne se perd jamais\n}\n\n// sans perte ; commutative, associative et idempotente\nfunction fusionner(un, deux) {\n  const a = nettoyer(un);\n  const b = nettoyer(deux);\n  if (!a || !b) return a || b;\n\n  const dernierJour = (e) => Object.values(e.etapes).reduce((max, r) => (r.derniere > max ? r.derniere : max), '');\n  const cleRetour = (e) => [dernierJour(e), e.dernierRetourNouvelle || ''];\n\n  const favorisLe = fusionnerTables(a.favorisLe, b.favorisLe, (x, y) => (x > y ? x : y));\n  // pour chaque vidéo, le côté au clic le plus récent décide ; à égalité, « favori » l'emporte\n  const favoris = unique([...a.favoris, ...b.favoris]).filter((id) => [a, b].some((e) => e.favoris.includes(id)\n    && (lu(e.favorisLe, id) || '') === (lu(favorisLe, id) || '')));\n\n  const cleSeance = (s) => (s ? [s.jour, s.items.length, JSON.stringify(s)] : ['', 0, '']);\n\n  return {\n    app: 'piano-coach',\n    creeLe: a.creeLe < b.creeLe ? a.creeLe : b.creeLe,\n    dernierRetourNouvelle: (comparerListes(cleRetour(a), cleRetour(b)) >= 0 ? a : b).dernierRetourNouvelle,\n    etapes: fusionnerTables(a.etapes, b.etapes, fusionnerReleves),\n    favoris,\n    favorisLe,\n    jours: unique([...a.jours, ...b.jours]),\n    prenom: a.prenom > b.prenom ? a.prenom : b.prenom,\n    seance: comparerListes(cleSeance(a.seance), cleSeance(b.seance)) >= 0 ? a.seance : b.seance,\n    version: 1,\n    vues: fusionnerTables(a.vues, b.vues, (x, y) => (x > y ? x : y)),\n  };\n}\n\nfunction aDesProgres(etat) {\n  return Boolean(etat && (Object.keys(etat.etapes).length || Object.keys(etat.vues).length\n    || etat.jours.length || etat.favoris.length));\n}\n\nconst CODES = {};\nconst refuser = (statut, erreur) => [{ json: { ok: false, statut, reponse: { ok: false, erreur } } }];\nconst corps = $input.first().json.body;\nif (!estObjet(corps) || !['lire', 'fusionner', 'effacer'].includes(corps.action)) return refuser(400, 'requete');\nconst code = normaliserCode(corps.code);\nif (!code) return refuser(400, 'code');\nconst personne = Object.hasOwn(CODES, code) ? CODES[code] : null;\nif (!personne) return refuser(403, 'inconnu');\nif (corps.action === 'effacer' && personne !== 'test') return refuser(400, 'requete');\nlet etat = null;\nif (corps.action === 'fusionner') {\n  if ((JSON.stringify(corps.etat) || '').length > 200000) return refuser(413, 'taille');\n  etat = nettoyer(corps.etat);\n  if (!etat) return refuser(400, 'etat');\n}\nreturn [{ json: { ok: true, personne, action: corps.action, etat } }];\n"
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000002",
+      "name": "Verifier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "si-ok",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000003",
+      "name": "Valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "pianocoach_progres",
+        "columns": {
+          "column": [
+            {
+              "name": "personne",
+              "type": "string"
+            },
+            {
+              "name": "etat",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000004",
+      "name": "Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        660,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Table').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "personne",
+              "condition": "eq",
+              "keyValue": "={{ $('Verifier').first().json.personne }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000005",
+      "name": "Lire",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        880,
+        200
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// <partage>\nconst ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';\nconst RETOURS = ['facile', 'bien', 'difficile'];\nconst RAISONS = ['nouvelle', 'revision', 'appui', 'decouverte'];\n\nfunction normaliserCode(saisie) {\n  if (typeof saisie !== 'string') return null;\n  const code = saisie.replace(/[\\s-]/g, '').toUpperCase();\n  if (code.length !== 12 || ![...code].every((c) => ALPHABET.includes(c))) return null;\n  return code.slice(0, 4) + '-' + code.slice(4, 8) + '-' + code.slice(8);\n}\n\nconst estObjet = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);\nconst estDate = (d) => typeof d === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(d);\nconst estHorodatage = (h) => typeof h === 'string' && /^\\d{4}-\\d{2}-\\d{2}T[\\d:.]+Z$/.test(h);\nconst estId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id)\n  && !['__proto__', 'constructor', 'prototype'].includes(id);\nconst estEntier = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;\nconst lu = (objet, cle) => (Object.hasOwn(objet, cle) ? objet[cle] : undefined);\nconst unique = (liste) => [...new Set(liste)].sort();\nconst comparer = (a, b) => (a < b ? -1 : a > b ? 1 : 0);\nconst comparerListes = (a, b) => {\n  for (let i = 0; i < a.length; i++) {\n    const c = comparer(a[i], b[i]);\n    if (c) return c;\n  }\n  return 0;\n};\n\n// objet aux clés triées ; null si une clé ou une valeur est refusée\nfunction nettoyerTable(objet, max, nettoyerValeur) {\n  if (!estObjet(objet)) return null;\n  const cles = Object.keys(objet);\n  if (cles.length > max) return null;\n  const sortie = {};\n  for (const cle of cles.sort()) {\n    const valeur = estId(cle) ? nettoyerValeur(objet[cle]) : null;\n    if (valeur === null) return null;\n    sortie[cle] = valeur;\n  }\n  return sortie;\n}\n\nfunction nettoyerReleve(r) {\n  const valide = estObjet(r) && estEntier(r.boite, 5) && typeof r.acquis === 'boolean'\n    && estEntier(r.essais, 100000) && estEntier(r.difficilesDeSuite, 100000)\n    && estDate(r.derniere) && estDate(r.prochaine);\n  return valide ? {\n    acquis: r.acquis, boite: r.boite, derniere: r.derniere, difficilesDeSuite: r.difficilesDeSuite,\n    essais: r.essais, prochaine: r.prochaine,\n  } : null;\n}\n\nfunction nettoyerItem(item) {\n  if (!estObjet(item) || !RAISONS.includes(item.raison)) return null;\n  const cle = item.etapeId !== undefined ? 'etapeId' : 'videoId';\n  if (!estId(item[cle])) return null;\n  return cle === 'etapeId' ? { etapeId: item.etapeId, raison: item.raison } : { raison: item.raison, videoId: item.videoId };\n}\n\nfunction nettoyerSeance(seance) {\n  if (!estObjet(seance) || !estDate(seance.jour) || !Array.isArray(seance.items) || seance.items.length > 100) return null;\n  const items = seance.items.map(nettoyerItem);\n  return items.includes(null) ? null : { items, jour: seance.jour };\n}\n\n// état canonique (clés triées), ou null s'il est refusé\nfunction nettoyer(etat) {\n  if (!estObjet(etat) || etat.app !== 'piano-coach' || etat.version !== 1) return null;\n  const prenom = etat.prenom === undefined ? '' : etat.prenom;\n  const retour = etat.dernierRetourNouvelle === undefined ? null : etat.dernierRetourNouvelle;\n  if (typeof prenom !== 'string' || prenom.length > 30 || !estDate(etat.creeLe)) return null;\n  if (retour !== null && !RETOURS.includes(retour)) return null;\n  if (!Array.isArray(etat.jours) || etat.jours.length > 10000 || !etat.jours.every(estDate)) return null;\n  if (!Array.isArray(etat.favoris) || etat.favoris.length > 5000 || !etat.favoris.every(estId)) return null;\n  const etapes = nettoyerTable(etat.etapes, 1000, nettoyerReleve);\n  const vues = nettoyerTable(etat.vues, 20000, (d) => (estDate(d) ? d : null));\n  const favorisLe = nettoyerTable(etat.favorisLe === undefined ? {} : etat.favorisLe, 5000, (h) => (estHorodatage(h) ? h : null));\n  if (!etapes || !vues || !favorisLe) return null;\n  return {\n    app: 'piano-coach', creeLe: etat.creeLe, dernierRetourNouvelle: retour, etapes,\n    favoris: unique(etat.favoris), favorisLe, jours: unique(etat.jours), prenom,\n    seance: nettoyerSeance(etat.seance), version: 1, vues,\n  };\n}\n\nfunction fusionnerTables(a, b, choisir) {\n  const sortie = {};\n  for (const cle of unique([...Object.keys(a), ...Object.keys(b)])) {\n    const x = lu(a, cle);\n    const y = lu(b, cle);\n    sortie[cle] = x === undefined ? y : y === undefined ? x : choisir(x, y);\n  }\n  return sortie;\n}\n\nfunction fusionnerReleves(a, b) {\n  const cle = (r) => [r.derniere, r.essais, r.boite, r.prochaine, r.difficilesDeSuite];\n  const gagnant = comparerListes(cle(a), cle(b)) >= 0 ? a : b;\n  return { ...gagnant, acquis: a.acquis || b.acquis }; // une étape réussie ne se perd jamais\n}\n\n// sans perte ; commutative, associative et idempotente\nfunction fusionner(un, deux) {\n  const a = nettoyer(un);\n  const b = nettoyer(deux);\n  if (!a || !b) return a || b;\n\n  const dernierJour = (e) => Object.values(e.etapes).reduce((max, r) => (r.derniere > max ? r.derniere : max), '');\n  const cleRetour = (e) => [dernierJour(e), e.dernierRetourNouvelle || ''];\n\n  const favorisLe = fusionnerTables(a.favorisLe, b.favorisLe, (x, y) => (x > y ? x : y));\n  // pour chaque vidéo, le côté au clic le plus récent décide ; à égalité, « favori » l'emporte\n  const favoris = unique([...a.favoris, ...b.favoris]).filter((id) => [a, b].some((e) => e.favoris.includes(id)\n    && (lu(e.favorisLe, id) || '') === (lu(favorisLe, id) || '')));\n\n  const cleSeance = (s) => (s ? [s.jour, s.items.length, JSON.stringify(s)] : ['', 0, '']);\n\n  return {\n    app: 'piano-coach',\n    creeLe: a.creeLe < b.creeLe ? a.creeLe : b.creeLe,\n    dernierRetourNouvelle: (comparerListes(cleRetour(a), cleRetour(b)) >= 0 ? a : b).dernierRetourNouvelle,\n    etapes: fusionnerTables(a.etapes, b.etapes, fusionnerReleves),\n    favoris,\n    favorisLe,\n    jours: unique([...a.jours, ...b.jours]),\n    prenom: a.prenom > b.prenom ? a.prenom : b.prenom,\n    seance: comparerListes(cleSeance(a.seance), cleSeance(b.seance)) >= 0 ? a.seance : b.seance,\n    version: 1,\n    vues: fusionnerTables(a.vues, b.vues, (x, y) => (x > y ? x : y)),\n  };\n}\n\nfunction aDesProgres(etat) {\n  return Boolean(etat && (Object.keys(etat.etapes).length || Object.keys(etat.vues).length\n    || etat.jours.length || etat.favoris.length));\n}\n\nconst ligne = $input.first().json;\nconst v = $('Verifier').first().json;\nconst repondre = (statut, reponse, suite = {}) => [{ json: {\n  ok: true, statut, reponse, ecrire: false, effacer: false, personne: v.personne, ...suite,\n} }];\nif (v.action === 'effacer') return repondre(200, { ok: true, etat: null }, { effacer: true });\nlet stocke = null;\ntry { stocke = nettoyer(JSON.parse(ligne.etat)); } catch (e) { /* vide ou illisible */ }\nif (v.action === 'lire') return repondre(200, { ok: true, etat: stocke });\nconst f = fusionner(stocke, v.etat);\nconst texte = JSON.stringify(f);\nif (texte.length > 200000) return repondre(413, { ok: false, erreur: 'taille' });\nconst change = texte !== JSON.stringify(stocke);\nreturn repondre(200, { ok: true, etat: f }, change ? { ecrire: true, etatTexte: texte } : {});\n"
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000006",
+      "name": "Fusionner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "si-ecrire",
+              "leftValue": "={{ $json.ecrire }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000007",
+      "name": "Ecrire ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Table').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "personne",
+              "condition": "eq",
+              "keyValue": "={{ $json.personne }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "personne": "={{ $json.personne }}",
+            "etat": "={{ $json.etatTexte }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "personne",
+              "displayName": "personne",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "etat",
+              "displayName": "etat",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000008",
+      "name": "Enregistrer",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        100
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "si-effacer",
+              "leftValue": "={{ $json.effacer }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000009",
+      "name": "Effacer ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Table').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "personne",
+              "condition": "eq",
+              "keyValue": "={{ $json.personne }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000010",
+      "name": "Supprimer",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        300
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.reponse }}",
+        "options": {
+          "responseCode": "={{ $json.statut }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000011",
+      "name": "Repondre",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $('Fusionner').first().json.reponse }}",
+        "options": {
+          "responseCode": "={{ $('Fusionner').first().json.statut }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "9c1f0a52-6d3b-4a8e-9f17-000000000012",
+      "name": "Repondre apres ecriture",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifier": {
+      "main": [
+        [
+          {
+            "node": "Valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valide ?": {
+      "main": [
+        [
+          {
+            "node": "Table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Repondre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Table": {
+      "main": [
+        [
+          {
+            "node": "Lire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire": {
+      "main": [
+        [
+          {
+            "node": "Fusionner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fusionner": {
+      "main": [
+        [
+          {
+            "node": "Ecrire ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ecrire ?": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Effacer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer": {
+      "main": [
+        [
+          {
+            "node": "Repondre apres ecriture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Effacer ?": {
+      "main": [
+        [
+          {
+            "node": "Supprimer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Repondre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supprimer": {
+      "main": [
+        [
+          {
+            "node": "Repondre apres ecriture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

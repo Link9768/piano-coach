@@ -58,15 +58,15 @@ Puis `npm run classement` et `npm test`.
 
 Sur l'écran « Ma séance », tout en bas : « Sauvegarder ou restaurer mes progrès ».
 Le fichier téléchargé permet aussi de passer à un autre ordinateur.
+« Restaurer une sauvegarde » **ajoute** les progrès du fichier à ceux déjà là : rien n'est effacé ni reculé.
 
 ## 5. Tests
 
 `npm test`
 
-## 6. Déploiement futur
+## 6. En ligne
 
-Le dossier `app/` est statique : nginx sur le VPS peut le servir tel quel. En HTTPS, la progression
-repartira de zéro sur la nouvelle adresse : exporter puis restaurer la sauvegarde.
+Voir « 9. Version en ligne et progrès partagés ».
 
 ## 7. Les profs
 
@@ -107,3 +107,27 @@ La première commande garde une copie de la version avec les profs français, po
 même façon (en remplaçant le nom du zip). Les vidéos françaises vues ou mises en favori restent notées
 dans le navigateur : la version d'avant les ignore simplement, et elles réapparaissent si on revient à la
 nouvelle version.
+
+## 9. Version en ligne et progrès partagés
+
+Lien : `https://link9768.github.io/piano-coach/`. Le site est hébergé par GitHub Pages ; la synchro passe
+par un workflow n8n que le navigateur appelle directement.
+
+- **Liens personnels** : `npm run n8n -- generer` crée `codes.local.json` (un lien par personne, à envoyer par
+  SMS) et `n8n/piano-coach-sync.local.json` (le workflow avec les codes). Ces deux fichiers sont ignorés par
+  git : ne jamais les commiter. Relancer la commande ne change aucun code existant.
+- **Workflow** : dans n8n, **Workflows** > **Import from file…** > `n8n/piano-coach-sync.local.json`, puis
+  **Publish**. Il crée lui-même sa table `pianocoach_progres` au premier appel.
+- **Tester** : `npm run n8n -- tester` fait un vrai aller-retour par le webhook public avec le code « test »
+  (les progrès de maman et du fils ne sont jamais touchés). `npm run n8n -- etat` affiche des comptes seulement.
+- **Mettre à jour le site** : `npm test`, puis push sur `main` : Pages republie en 1 à 2 minutes (cache jusqu'à
+  10 minutes).
+- **Changer un code** : supprimer l'entrée dans `codes.local.json`, relancer `generer`, réimporter le workflow
+  (remplace l'ancien), renvoyer le nouveau lien. Les progrès sont gardés (ils suivent la personne, pas le code).
+- **Couper la synchro** : désactiver le workflow dans n8n. Les appareils gardent leurs progrès et resynchronisent
+  au retour.
+- **Progression de `localhost`** : ouvrir le `lienLocal` de la personne : les progrès sont fusionnés puis
+  visibles sur le site.
+- Le workflow du dépôt `n8n/piano-coach-sync.json` (généré par `npm run workflow`) ne contient aucun code.
+- La version d'avant est dans `sauvegardes/v3-avant-pages.zip` (procédure du § 8) ; celle d'avant la synchro
+  dans `sauvegardes/v2-avant-synchro.zip`.

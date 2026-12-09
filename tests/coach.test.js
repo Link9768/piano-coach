@@ -307,3 +307,18 @@ test('sauvegarde : des identifiants inconnus restent acceptés', () => {
   const etat = { ...enregistrerVue(etatInitial(J), 'inconnue', J), favoris: ['autre-inconnue'] };
   assert.equal(validerSauvegarde(etat).ok, true);
 });
+
+test('favoris : horodatage du dernier clic, facultatif', () => {
+  const h = '2026-12-08T10:00:00.000Z';
+  assert.deepEqual(etatInitial(J).favorisLe, {});
+  const un = basculerFavori(etatInitial(J), 'x', h);
+  assert.deepEqual([un.favoris, un.favorisLe], [['x'], { x: h }]);
+  const sans = basculerFavori(etatInitial(J), 'x');
+  assert.deepEqual([sans.favoris, sans.favorisLe], [['x'], {}]);
+});
+
+test('sauvegarde : favorisLe absent ou objet, rien d’autre', () => {
+  const { favorisLe, ...vieille } = etatInitial(J);
+  assert.equal(validerSauvegarde(vieille).ok, true);
+  for (const mauvais of [[], 'x', 3, null]) assert.equal(validerSauvegarde({ ...vieille, favorisLe: mauvais }).ok, false);
+});

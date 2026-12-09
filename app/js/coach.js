@@ -7,7 +7,7 @@ export const MINUTES_MAX = 30;
 export function etatInitial(jour) {
   return {
     app: 'piano-coach', version: 1, prenom: '', creeLe: jour,
-    etapes: {}, dernierRetourNouvelle: null, jours: [], vues: {}, favoris: [], seance: null,
+    etapes: {}, dernierRetourNouvelle: null, jours: [], vues: {}, favoris: [], favorisLe: {}, seance: null,
   };
 }
 
@@ -53,11 +53,13 @@ export function enregistrerVue(etat, videoId, jour) {
   return { ...etat, vues: { ...etat.vues, [videoId]: jour }, jours: ajouterJour(etat.jours, jour) };
 }
 
-export function basculerFavori(etat, videoId) {
+// « horodatage » du clic : la synchro sait ainsi qu'un retrait est plus récent qu'un ajout
+export function basculerFavori(etat, videoId, horodatage) {
   const favoris = etat.favoris.includes(videoId)
     ? etat.favoris.filter((id) => id !== videoId)
     : [...etat.favoris, videoId];
-  return { ...etat, favoris };
+  if (!horodatage) return { ...etat, favoris };
+  return { ...etat, favoris, favorisLe: { ...etat.favorisLe, [videoId]: horodatage } };
 }
 
 export function moduleTermine(module, etat) {
@@ -226,6 +228,7 @@ export function validerSauvegarde(obj) {
     && estObjet(obj.etapes)
     && Array.isArray(obj.jours) && obj.jours.every((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
     && Array.isArray(obj.favoris)
+    && (obj.favorisLe === undefined || estObjet(obj.favorisLe))
     && estObjet(obj.vues);
   return valide
     ? { ok: true, erreur: null }
